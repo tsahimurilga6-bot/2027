@@ -386,8 +386,10 @@
         <div class="garland" id="garland"></div>
     </div>
 
-    <!-- Арын хөгжим: music.mp3 файлыг энэ файлын хажууд тавина -->
-    <audio id="bgm" loop src="music.mp3"></audio>
+    <!-- Арын дуу: duu.mp3 файлыг энэ HTML файлын хажууд (нэг хавтсанд) тавина -->
+    <audio id="bgm" preload="auto">
+        <source src="duu.mp3" type="audio/mpeg">
+    </audio>
     <button class="music-btn" id="musicBtn" onclick="toggleMusic()" title="Хөгжим">🎵</button>
 
     <!-- 1. Дугтуй -->
@@ -638,7 +640,7 @@
             $('envelope').classList.add('opened');
             $('tapHint').classList.add('hide');
 
-            $('bgm').play().then(() => { $('musicBtn').textContent = '🔊'; }).catch(() => {});
+            playMusic();
 
             setTimeout(() => $('stage').classList.add('leave'), 3000);
             setTimeout(() => {
@@ -728,11 +730,33 @@
             }
         });
 
-        // --- Хөгжим ---
+        // --- Дуу: 58 дахь секундээс эхэлж тоглоно ---
+        const MUSIC_START = 58;   // Дуу эхлэх секунд
+        const bgm = $('bgm');
+        let musicStarted = false;
+
+        function playMusic() {
+            // Дарсан үйлдлийн дотор шууд тоглуулж эхэлнэ (iPhone зөвшөөрнө)
+            const p = bgm.play();
+            if (p && p.then) p.then(() => { $('musicBtn').textContent = '🔊'; }).catch(() => {});
+
+            if (!musicStarted) {
+                musicStarted = true;
+                const seek = () => { try { bgm.currentTime = MUSIC_START; } catch (e) {} };
+                if (bgm.readyState >= 1) { seek(); }
+                else { bgm.addEventListener('loadedmetadata', seek, { once: true }); }
+            }
+        }
+
+        // Дуу дуусахад 58 дахь секундээс дахин эхэлнэ
+        bgm.addEventListener('ended', () => {
+            bgm.currentTime = MUSIC_START;
+            bgm.play().catch(() => {});
+        });
+
         function toggleMusic() {
-            const bgm = $('bgm');
             if (bgm.paused) {
-                bgm.play().then(() => { $('musicBtn').textContent = '🔊'; }).catch(() => {});
+                playMusic();
             } else {
                 bgm.pause();
                 $('musicBtn').textContent = '🎵';
